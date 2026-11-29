@@ -168,7 +168,7 @@ $ nmcli device show ens3
     IP6.ADDRESS[1]:                         fe80::5054:ff:fe0d:db9e/64
     IP6.GATEWAY:                            --
     IP6.ROUTE[1]:                           dst = fe80::/64, nh = ::, mt = 256
-    
+
 ```
 
 
@@ -177,16 +177,94 @@ Install packages:
 ```shell
 $ zypper ref && zypper up
 
-$ zypper install dhcp-server tftp-server apache2 tcpdump
-Refreshing service 'openSUSE'.
-Loading repository data...
-Reading installed packages...
-Package 'tftp-server' not found.
-Resolving package dependencies...
+$ zypper install kea nginx atftp tcpdump
+```
 
-The following 12 NEW packages are going to be installed:
-  apache2 apache2-prefork dhcp dhcp-server libapr1-0 libapr-util1-0 libbrotlienc1 libpcap1 libsmi libsmi2
-  system-user-wwwrun tcpdump
+> The DHCP server will listen only on ens3. This is important: we must never expose our lab DHCP server to your home network or the internet-facing NAT interface.
 
-12 new packages to install.
+```shell
+pxe-server:~ # ip -br a
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             192.168.100.10/24 fe80::5054:ff:fe0d:db9e/64 
+ens7             UP             192.168.122.170/24 fe80::1f9:b078:3dde:efe/64 
+```
+
+Great. We'll continue with Kea + TFTP + Nginx and build the PXE server one component at a time.
+
+Our first objective is to get a PXE client to:
+1. Obtain an IP address from Kea.
+2. Discover the PXE server.
+3. Download its bootloader through TFTP.
+We'll initially target legacy BIOS PXE. Once that works, we'll add UEFI support.
+
+
+### TFTP server configuration
+
+| Setting | Value |
+|---|---|
+| Service | `atftpd` |
+| Activation | systemd socket |
+| Protocol | UDP |
+| Port | `69` |
+| TFTP root | `/srv/tftpboot` |
+| Listening address | `192.168.100.10` |
+
+
+Configure the socket to listen only in ens3
+
+```shell
+$ sudo systemctl edit atftpd.socket
+[Socket]
+ListenDatagram=
+ListenDatagram=192.168.100.10:69
+```
+Inspect the TFTP configuration
+
+
+```shell
+cat /etc/sysconfig/atftpd
+```
+
+| Setting | Current value | Assessment |
+|---|---|---|
+| Service user | `tftp` | Correct |
+| Service group | `tftp` | Correct |
+| Log file | `/var/log/atftpd/atftp.log` | Configured |
+| Extra options | Empty | Fine for systemd socket activation |
+| Inetd mode | `no` | Correct |
+| TFTP root | `/srv/tftpboot` | Correct |
+| Bind addresses | Empty | Socket activation controls the listening address |
+
+```shell
+$ systemctl status atftpd.socket
+● atftpd.socket - Advanced tftp Server Activation Socket
+     Loaded: loaded (/usr/lib/systemd/system/atftpd.socket; enabled; preset: disabled)
+    Drop-In: /etc/systemd/system/atftpd.socket.d
+             └─override.conf
+     Active: active (listening) since Sun 2026-11-29 16:15:18 UTC; 3s ago
+ Invocation: e66f3c1b9d7a40fcb169099279a6c225
+   Triggers: ● atftpd.service
+     Listen: 192.168.100.10:69 (Datagram)
+      Tasks: 0 (limit: 2302)
+        CPU: 3ms
+     CGroup: /system.slice/atftpd.socket
+
+Nov 29 16:15:18 pxe-server systemd[1]: Listening on Advanced tftp Server Activation Socket.
+
+$ ss -lunp | grep ':69'
+UNCONN 0      0      192.168.100.10:69        0.0.0.0:*    users:(("systemd",pid=1,fd=75))  
+```
+
+On our Ubuntu Host, let´s retrieve the test.txt file from the tftp server:
+
+```shell
+$ atftp --get --remote-file test.txt --local-file test.txt 192.168.100.10
+```
+
+```shell
+
+```
+
+```shell
+
 ```
