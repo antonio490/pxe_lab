@@ -261,6 +261,75 @@ On our Ubuntu Host, let´s retrieve the test.txt file from the tftp server:
 $ atftp --get --remote-file test.txt --local-file test.txt 192.168.100.10
 ```
 
+## DHCP (Kea)
+
+Give clients IP addresses and PXE boot information
+
+```shell
+$ kea-dhcp4 -v
+3.0.3
+```
+
+```shell
+$ vi /etc/kea/kea-dhcp4.conf
+
+{
+  "Dhcp4": {
+    "interfaces-config": {
+      "interfaces": [ "ens3" ]
+    },
+
+    "lease-database": {
+      "type": "memfile",
+      "persist": true,
+      "name": "/var/lib/kea/kea-leases4.csv"
+    },
+
+    "valid-lifetime": 3600,
+
+    "subnet4": [
+      {
+	"id": 1,
+        "subnet": "192.168.100.0/24",
+
+        "pools": [
+          {
+            "pool": "192.168.100.100 - 192.168.100.200"
+          }
+        ]
+      }
+    ]
+  }
+}
+
+
+```
+
+```shell
+pxe-server:/etc/kea # systemctl status kea-dhcp4
+● kea-dhcp4.service - ISC Kea DHCPv4 server
+     Loaded: loaded (/usr/lib/systemd/system/kea-dhcp4.service; enabled; preset: disabled)
+     Active: active (running) since Wed 2026-12-09 17:24:51 UTC; 2s ago
+ Invocation: 177ec0168cb74e068a077ab5dab1a4d8
+   Main PID: 1595 (kea-dhcp4)
+      Tasks: 7 (limit: 2302)
+        CPU: 378ms
+     CGroup: /system.slice/kea-dhcp4.service
+             └─1595 /usr/sbin/kea-dhcp4 -c /etc/kea/kea-dhcp4.conf
+
+Dec 09 17:24:51 pxe-server kea-dhcp4[1595]: 2026-12-09 17:24:51.940 INFO  [kea-dhcp4.dhcpsrv/1595.140041119120896] DHCPSRV_FORENSIC_BACKENDS_REGISTERED the following forensic backend types are available:
+Dec 09 17:24:51 pxe-server kea-dhcp4[1595]: 2026-12-09 17:24:51.941 INFO  [kea-dhcp4.database/1595.140041119120896] CONFIG_BACKENDS_REGISTERED the following config backend types are available:
+Dec 09 17:24:51 pxe-server kea-dhcp4[1595]: 2026-12-09 17:24:51.941 INFO  [kea-dhcp4.dhcp4/1595.140041119120896] DHCP4_CONFIG_COMPLETE DHCPv4 server has completed configuration: added IPv4 subnets: 1; DDNS: disabled
+Dec 09 17:24:51 pxe-server kea-dhcp4[1595]: 2026-12-09 17:24:51.958 INFO  [kea-dhcp4.dhcpsrv/1595.140041119120896] DHCPSRV_MEMFILE_DB opening memory file lease database: name=/var/lib/kea/kea-leases4.csv persist=true type=memfile universe>
+Dec 09 17:24:51 pxe-server kea-dhcp4[1595]: 2026-12-09 17:24:51.961 INFO  [kea-dhcp4.dhcpsrv/1595.140041119120896] DHCPSRV_MEMFILE_LEASE_FILE_LOAD loading leases from file /var/lib/kea/kea-leases4.csv
+Dec 09 17:24:51 pxe-server kea-dhcp4[1595]: 2026-12-09 17:24:51.963 INFO  [kea-dhcp4.dhcpsrv/1595.140041119120896] DHCPSRV_MEMFILE_EXTRACT_EXTENDED_INFO4 extracting extended info saw 0 leases, extended info sanity checks modified 0 / upda>
+Dec 09 17:24:51 pxe-server kea-dhcp4[1595]: 2026-12-09 17:24:51.964 INFO  [kea-dhcp4.dhcpsrv/1595.140041119120896] DHCPSRV_MEMFILE_LFC_SETUP setting up the Lease File Cleanup interval to 3600 sec
+Dec 09 17:24:51 pxe-server kea-dhcp4[1595]: 2026-12-09 17:24:51.982 INFO  [kea-dhcp4.dhcpsrv/1595.140041119120896] DHCPSRV_CFGMGR_USE_ALLOCATOR using the iterative allocator for V4 leases in subnet 192.168.100.0/24
+Dec 09 17:24:51 pxe-server kea-dhcp4[1595]: 2026-12-09 17:24:51.986 INFO  [kea-dhcp4.dhcp4/1595.140041119120896] DHCP4_MULTI_THREADING_INFO enabled: yes, number of threads: 2, queue size: 64
+Dec 09 17:24:51 pxe-server kea-dhcp4[1595]: 2026-12-09 17:24:51.987 INFO  [kea-dhcp4.dhcp4/1595.140041119120896] DHCP4_STARTED Kea DHCPv4 server version 3.0.3 started
+
+```
+
 ```shell
 
 ```
