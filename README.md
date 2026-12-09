@@ -327,6 +327,30 @@ Dec 09 17:24:51 pxe-server kea-dhcp4[1595]: 2026-12-09 17:24:51.964 INFO  [kea-d
 Dec 09 17:24:51 pxe-server kea-dhcp4[1595]: 2026-12-09 17:24:51.982 INFO  [kea-dhcp4.dhcpsrv/1595.140041119120896] DHCPSRV_CFGMGR_USE_ALLOCATOR using the iterative allocator for V4 leases in subnet 192.168.100.0/24
 Dec 09 17:24:51 pxe-server kea-dhcp4[1595]: 2026-12-09 17:24:51.986 INFO  [kea-dhcp4.dhcp4/1595.140041119120896] DHCP4_MULTI_THREADING_INFO enabled: yes, number of threads: 2, queue size: 64
 Dec 09 17:24:51 pxe-server kea-dhcp4[1595]: 2026-12-09 17:24:51.987 INFO  [kea-dhcp4.dhcp4/1595.140041119120896] DHCP4_STARTED Kea DHCPv4 server version 3.0.3 started
+```
+
+Verify listening interface:
+
+```shell
+$ ss -lunp | grep ':67'
+UNCONN 0      0      192.168.100.10:67        0.0.0.0:*    users:(("kea-dhcp4",pid=1595,fd=12))
+```
+
+- 192.168.100.10:67	Kea's local listening address and DHCP port
+- 0.0.0.0:*	Remote address wildcard: accepts packets from any source address and port
+- 127.0.0.1	Localhost only; not appropriate for serving PXE clients
+
+### Test DHCP with a client VM
+
+```shell
+
+```
+
+```shell
+
+```
+
+```shell
 
 ```
 
