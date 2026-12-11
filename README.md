@@ -390,13 +390,34 @@ Definition of the pxe client:
 </domain>
 ```
 
+1. Start monitoring traffic inside pxe-server
 ```shell
-
+  tcpdump -ni ens3 -vvv 'udp port 67 or udp port 68'
 ```
+2. Start the pxe-client
 
 ```shell
-
+22:40:02.785509 IP (tos 0x10, ttl 128, id 0, offset 0, flags [DF], proto UDP (17), length 299)
+    192.168.100.10.67 > 192.168.100.100.68: [udp sum ok] BOOTP/DHCP, Reply, length 271, xid 0xdb5bf612, Flags [none] (0x0000)
+	  Your-IP 192.168.100.100
+	  Client-Ethernet-Address 52:54:00:a9:51:f3
+	  Vendor-rfc1048 Extensions
+	    Magic Cookie 0x63825363
+	    DHCP-Message (53), length 1: ACK
+	    Subnet-Mask (1), length 4: 255.255.255.0
+	    Lease-Time (51), length 4: 3241
+	    Server-ID (54), length 4: 192.168.100.10
+	    Client-ID (61), length 7: ether 52:54:00:a9:51:f3
+	    END (255), length 0
 ```
+3. Check the DHCP leasings in the server:
+
+```shell
+pxe-server:~ # cat /var/lib/kea/kea-leases4.csv
+address,hwaddr,client_id,valid_lifetime,expire,subnet_id,fqdn_fwd,fqdn_rev,hostname,state,user_context,pool_id
+192.168.100.100,52:54:00:a9:51:f3,01:52:54:00:a9:51:f3,3600,1797032043,1,0,0,,0,,0
+```
+> DHCP works: the client received 192.168.100.100
 
 ```shell
 
