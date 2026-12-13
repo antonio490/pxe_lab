@@ -476,12 +476,90 @@ pxe-server:~ # rpm -ql tftpboot-agama-installer-Leap_16.1-x86_64
 | `loader/squashfs.img` | Installer live system image |
 
 ```shell
-
+$ antonio (PXE) >sudo virsh dumpxml pxe-client | grep -A8 -B2 '<os>'
+[sudo: authenticate] Contraseña:         
+  <currentMemory unit='KiB'>1048576</currentMemory>
+  <vcpu placement='static'>1</vcpu>
+  <os>
+    <type arch='x86_64' machine='pc-i440fx-resolute'>hvm</type>
+    <boot dev='network'/>
+  </os>
+  <features>
+    <acpi/>
+    <apic/>
+  </features>
+  <cpu mode='custom' match='exact' check='none'>
 ```
+
+There is no UEFI firmware loader configured in the XML. This means the VM is most likely using legacy BIOS (SeaBIOS).
+
+Since the openSUSE installer package includes UEFI boot files, let's switch the PXE client to UEFI rather than introducing a separate legacy BIOS bootloader.
+
+#### Activate the installer mount on pxe-server:
+
+```shell
+pxe-server:~ # systemctl enable --now 'srv-tftpboot-suse\x2dtftp\x2dinstall.mount'
+Created symlink '/etc/systemd/system/local-fs.target.wants/srv-tftpboot-suse\x2dtftp\x2dinstall.mount' → '/usr/lib/systemd/system/srv-tftpboot-suse\x2dtftp\x2dinstall.mount'.
+pxe-server:~ # systemctl status 'srv-tftpboot-suse\x2dtftp\x2dinstall.mount'
+● srv-tftpboot-suse\x2dtftp\x2dinstall.mount - Mount tftpboot-installation into /srv/tftpboot directory
+     Loaded: loaded (/usr/lib/systemd/system/srv-tftpboot-suse\x2dtftp\x2dinstall.mount; enabled; preset: disabled)
+     Active: active (mounted) since Sun 2026-12-13 15:22:49 UTC; 10s ago
+ Invocation: b6208247e8844f2ebd19572c8f1c5dbd
+      Where: /srv/tftpboot/suse-tftp-install
+       What: /dev/vda3
+      Tasks: 0 (limit: 2302)
+        CPU: 91ms
+     CGroup: /system.slice/srv-tftpboot-suse\x2dtftp\x2dinstall.mount
+
+Dec 13 15:22:49 pxe-server systemd[1]: Mounting Mount tftpboot-installation into /srv/tftpboot directory...
+Dec 13 15:22:49 pxe-server systemd[1]: Mounted Mount tftpboot-installation into /srv/tftpboot directory.
+```
+
+Add this drop-in to configure dnsmasq as tftp only
+
+```shell
+pxe-server:~ # cat /etc/dnsmasq.d/pxe-tftp.conf
+# Disable DNS; Kea handles DHCP
+port=0
+
+# Bind services to the PXE lab interface
+interface=ens3
+bind-interfaces
+
+# Enable TFTP
+enable-tftp
+tftp-root=/srv/tftpboot
+```
+
+```shell
+pxe-server:~ # ss -lunp | grep ':69'
+UNCONN 0      0                           127.0.0.1:69        0.0.0.0:*    users:(("dnsmasq",pid=3642,fd=5))   
+UNCONN 0      0                      192.168.100.10:69        0.0.0.0:*    users:(("dnsmasq",pid=3642,fd=4))   
+UNCONN 0      0                               [::1]:69           [::]:*    users:(("dnsmasq",pid=3642,fd=7))   
+UNCONN 0      0      [fe80::5054:ff:fe0d:db9e]%ens3:69           [::]:*    users:(("dnsmasq",pid=3642,fd=6))   
+```
+
+dnsmasq is now listening on TFTP port 69, including the PXE lab address 192.168.100.10
 
 ```shell
 
 ```
+
+
+```shell
+
+```
+
+
+```shell
+
+```
+
+
+```shell
+
+```
+
 
 ```shell
 
