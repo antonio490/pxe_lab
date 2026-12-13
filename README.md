@@ -417,7 +417,67 @@ pxe-server:~ # cat /var/lib/kea/kea-leases4.csv
 address,hwaddr,client_id,valid_lifetime,expire,subnet_id,fqdn_fwd,fqdn_rev,hostname,state,user_context,pool_id
 192.168.100.100,52:54:00:a9:51:f3,01:52:54:00:a9:51:f3,3600,1797032043,1,0,0,,0,,0
 ```
-> DHCP works: the client received 192.168.100.100
+- DHCP works: the client received 192.168.100.100.
+- TFTP works: the PXE server can transfer files from /srv/tftpboot.
+- PXE boot is not configured yet: Kea still needs to tell the client which bootloader to download.
+
+
+Install the installer boot files:
+
+```shell
+zypper install tftpboot-agama-installer-Leap_16.1-x86_64 tftpboot-installation-common
+
+```
+
+Packages installed:
+
+```shell
+pxe-server:~ # rpm -q atftpd tftp tftpboot-installation-common tftpboot-agama-installer-Leap_16.1-x86_64
+package atftpd is not installed
+tftp-5.2-160100.2.1.x86_64
+tftpboot-installation-common-1.1-160100.2.1.noarch
+tftpboot-agama-installer-Leap_16.1-x86_64-24.0.0-2.6.noarch
+```
+
+```shell
+pxe-server:~ # rpm -ql tftpboot-agama-installer-Leap_16.1-x86_64
+/usr/share/tftpboot-installation
+/usr/share/tftpboot-installation/agama-installer-Leap_16.1
+/usr/share/tftpboot-installation/agama-installer-Leap_16.1/x86_64
+/usr/share/tftpboot-installation/agama-installer-Leap_16.1/x86_64/EFI
+/usr/share/tftpboot-installation/agama-installer-Leap_16.1/x86_64/EFI/BOOT
+/usr/share/tftpboot-installation/agama-installer-Leap_16.1/x86_64/EFI/BOOT/MokManager.efi
+/usr/share/tftpboot-installation/agama-installer-Leap_16.1/x86_64/EFI/BOOT/bootx64.efi
+/usr/share/tftpboot-installation/agama-installer-Leap_16.1/x86_64/EFI/BOOT/grub.efi
+/usr/share/tftpboot-installation/agama-installer-Leap_16.1/x86_64/LiveOS
+/usr/share/tftpboot-installation/agama-installer-Leap_16.1/x86_64/LiveOS/squashfs.img
+/usr/share/tftpboot-installation/agama-installer-Leap_16.1/x86_64/boot
+/usr/share/tftpboot-installation/agama-installer-Leap_16.1/x86_64/boot/x86_64
+/usr/share/tftpboot-installation/agama-installer-Leap_16.1/x86_64/boot/x86_64/loader
+/usr/share/tftpboot-installation/agama-installer-Leap_16.1/x86_64/boot/x86_64/loader/initrd
+/usr/share/tftpboot-installation/agama-installer-Leap_16.1/x86_64/boot/x86_64/loader/linux
+/usr/share/tftpboot-installation/agama-installer-Leap_16.1/x86_64/loader
+/usr/share/tftpboot-installation/agama-installer-Leap_16.1/x86_64/loader/MokManager.efi
+/usr/share/tftpboot-installation/agama-installer-Leap_16.1/x86_64/loader/bootx64.efi
+/usr/share/tftpboot-installation/agama-installer-Leap_16.1/x86_64/loader/grub.efi
+/usr/share/tftpboot-installation/agama-installer-Leap_16.1/x86_64/loader/initrd
+/usr/share/tftpboot-installation/agama-installer-Leap_16.1/x86_64/loader/linux
+/usr/share/tftpboot-installation/agama-installer-Leap_16.1/x86_64/loader/squashfs.img
+/usr/share/tftpboot-installation/agama-installer-Leap_16.1/x86_64/loader/x86_64
+```
+#### openSUSE Leap 16.1 installer boot files:
+
+| File | Purpose |
+|---|---|
+| `EFI/BOOT/bootx64.efi` | UEFI bootloader |
+| `loader/grub.efi` | GRUB EFI bootloader |
+| `loader/linux` | Installer Linux kernel |
+| `loader/initrd` | Installer initial RAM filesystem |
+| `loader/squashfs.img` | Installer live system image |
+
+```shell
+
+```
 
 ```shell
 
